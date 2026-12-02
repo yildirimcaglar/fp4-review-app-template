@@ -2,6 +2,14 @@
 
 A web app for your final project. A reviewer works through a queue of cases, watches your agents work, checks their evidence, and approves their action or chooses a different outcome. The Verity example app uses the same template.
 
+The queue, with a status for each case:
+
+![The queue of cases](docs/queue.png)
+
+A case waiting for a reviewer, with the evidence, the agents' activity, and the reviewer's decision form:
+
+![A case page waiting for the reviewer's decision](docs/case.png)
+
 You don't have to use this template. If you do, connect your own agents and adapt the app to your domain. You are graded on what your app does, and not on the template.
 
 ## Try it
