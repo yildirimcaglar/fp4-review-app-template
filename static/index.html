@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Case review</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css?v=2">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top">
+  <div>
+    <h1 id="title">Case review</h1>
+    <p id="intro"></p>
+  </div>
+  <nav aria-label="Pages">
+    <button type="button" id="nav-queue" aria-current="page">Queue</button>
+    <button type="button" id="nav-past">Past decisions</button>
+    <button type="button" id="reset" class="quiet" hidden>Start over</button>
+  </nav>
+</header>
+
+<div id="content" tabindex="-1">
+<main id="queue-page" class="page wide">
+  <div class="toolbar">
+    <label class="sr" for="search">Search cases</label>
+    <input id="search" type="search" placeholder="Search by name, category, or id">
+    <span class="sort">
+      <label class="inline" for="sort">Sort</label>
+      <select id="sort">
+        <option value="attention">Needs you first</option>
+        <option value="updated">Recently updated</option>
+        <option value="id">Case id</option>
+      </select>
+    </span>
+  </div>
+  <div class="bar">
+    <div class="filters" id="filters" role="group" aria-label="Show cases"></div>
+    <div class="bulk">
+      <span id="bulk-note" class="small muted" role="status"></span>
+      <button type="button" id="start-selected" class="primary" hidden>Start selected</button>
+    </div>
+  </div>
+  <table class="cases">
+    <thead>
+      <tr>
+        <th class="check"><input type="checkbox" id="select-page" aria-label="Select the cases on this page that can be started"></th>
+        <th>Case</th>
+        <th class="narrow-hide" id="subtitle-head">Category</th>
+        <th>Status</th>
+        <th class="narrow-hide updated">Updated</th>
+      </tr>
+    </thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="no-rows" class="muted" hidden>No cases match.</p>
+  <nav class="pager" aria-label="Pages of the queue">
+    <button type="button" id="prev-page">Previous</button>
+    <span id="page-info" class="muted"></span>
+    <button type="button" id="next-page">Next</button>
+  </nav>
+  <details class="how">
+    <summary>How it works</summary>
+    <ol id="how"></ol>
+  </details>
+</main>
+
+<main id="case-page" class="page wide" hidden>
+  <div class="case-nav">
+    <a href="#" id="back">Back to the queue</a>
+    <span>
+      <button type="button" id="prev-case">Previous case</button>
+      <button type="button" id="next-case">Next case</button>
+    </span>
+  </div>
+  <section id="detail" aria-label="Case">
+    <div class="case-head">
+      <h2 id="case-title"></h2>
+      <p class="muted" id="case-sub"></p>
+      <div id="steps" class="steps" role="list"></div>
+      <p id="status" role="status"></p>
+      <button type="button" id="start" class="primary" hidden></button>
+    </div>
+    <div class="columns">
+      <div>
+        <section class="card" id="decision-card" hidden></section>
+        <section class="card" id="precedent-card" hidden><h3>Past decisions used</h3><ul id="precedents" class="plain"></ul></section>
+        <section class="card" id="evidence-card" hidden><h3>Evidence</h3><div id="evidence"></div></section>
+        <section class="card" id="activity-card" hidden><h3>Agent activity</h3><ol id="activity" class="activity"></ol></section>
+      </div>
+      <div>
+        <section class="card"><h3 id="item-title"></h3><dl id="fields"></dl></section>
+        <section class="card" id="history-card" hidden><h3>Case history</h3><ul id="history" class="plain"></ul></section>
+      </div>
+    </div>
+  </section>
+</main>
+
+<main id="past-page" class="page" hidden>
+  <h2>Past decisions</h2>
+  <p class="muted">Earlier decisions, including any the agents can use in later cases. Decisions that changed what the agents proposed are marked.</p>
+  <div id="past"></div>
+</main>
+</div>
+
+<dialog id="rule"><h3 id="rule-title"></h3><p class="muted" id="rule-tier"></p><p id="rule-text"></p><button type="button" id="rule-close">Close</button></dialog>
+<script src="/static/app.js?v=2"></script>
+</body>
+</html>

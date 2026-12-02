@@ -1,0 +1,4 @@
+fastapi>=0.141
+uvicorn>=0.52
+python-dotenv>=1.2
+psycopg[binary,pool]>=3.2
