@@ -53,6 +53,7 @@ In `CONFIG`:
 - A tier has an `id`, a `name`, and a `level` from 1 to 4, which sets its color.
 - `rules` is a dictionary from each rule id to its `tier`, `title`, and `text`.
 - An outcome has an `id` and a `label`. Its id is `"none"` or one of your rule ids.
+- `agents` is optional. It lists your agents' names, as you pass them to `run.emit`, in the order they usually work. While a case runs, the page shows each agent as done, working, waiting, or not called, with a field of dots that clears as they finish. Without `agents`, the page lists the agents as they appear in the activity.
 
 The server passes `run` to `run()` and `resume()`. It has:
 
@@ -150,3 +151,7 @@ Anyone with your URL can run cases with your key and make decisions. `MAX_RUNS_P
 - **Make the serious decisions easy to see.** A reviewer should not have to search for the reason they were asked.
 - **Show everything from a case as text.** `app.js` uses `textContent`, so a case can't add links or buttons to the page. Keep this if you change the page, and don't use `innerHTML` for text from a case or a model.
 - **Keep it usable.** Check the page with a keyboard, on a phone, and in dark mode.
+
+## Credits
+
+The display of the agents' progress is based on an idea from Group 3's FP3 app.

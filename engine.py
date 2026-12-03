@@ -31,6 +31,7 @@ CONFIG = {
     "rules": RULES,
     "outcomes": [{"id": "none", "label": "No violation"}] +
                 [{"id": r, "label": f"{r} {RULES[r]['title']}"} for r in RULES],
+    "agents": ["Supervisor", "Post Checker", "Adjudicator"],     # optional: the agents, in the order they usually work
 }
 
 ACTIONS = {"T1": "Ask the author to fix the post", "T2": "Hide the post until it is fixed", "T3": "Remove the post"}

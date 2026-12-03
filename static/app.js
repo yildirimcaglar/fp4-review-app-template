@@ -215,6 +215,7 @@ function listen() {
     if (mine !== source || current !== id) return;
     record.events.push(JSON.parse(message.data));
     drawActivity();
+    drawProgress();
   };
   const refresh = () => {
     if (mine !== source) return;
@@ -237,6 +238,7 @@ function drawCase(item) {
     return [el("dt", f.label), dd];
   }));
   drawSteps();
+  drawProgress();
   drawDecision(item);
   drawEvidence();
   drawActivity();
@@ -286,7 +288,7 @@ function drawDecision(item) {
   if (card.dataset.key === key && card.childElementCount) return;
   card.dataset.key = key;
   const asking = record.status === "needs_review";
-  card.className = asking ? "card ask" : "card";
+  card.className = (asking ? "card ask" : "card") + (arriving ? " arrive" : "");
   card.replaceChildren();
 
   const verdict = asking ? r.verdict : r.final_verdict || r.verdict;
@@ -406,6 +408,116 @@ function drawActivity() {
   }));
 }
 
+// ---- the agents' progress ----
+// engine.py can list its agents in CONFIG["agents"], in the order they usually work. Agents that aren't listed are
+// added as they appear in the activity. An agent is done once it has spoken and someone else has spoken after it,
+// and "not called" if a later agent has spoken and it never did.
+
+let arriving = false;      // true while this case's progress gives way to the agents' result
+
+function agentStates() {
+  const declared = config.agents || [], running = record.status === "running";
+  const seen = [...new Set(record.events.map(e => e.agent))];
+  const names = [...declared, ...seen.filter(a => !declared.includes(a))];
+  const last = record.events.length ? record.events[record.events.length - 1].agent : null;
+  const furthest = Math.max(-1, ...seen.map(a => names.indexOf(a)));
+  return names.map((name, n) => ({
+    name,
+    state: seen.includes(name) ? (name === last && running ? "active" : "done") : n < furthest || !running ? "skipped" : "waiting",
+  }));
+}
+
+function progressValue(states) {
+  if (record.status !== "running") return 1;
+  if (!(config.agents || []).length) return Math.min(0.9, 1 - Math.exp(-record.events.length / 8));
+  const furthest = states.reduce((m, s, n) => s.state === "done" || s.state === "active" ? n : m, -1);
+  return Math.min(0.9, Math.max(0.03, (furthest + 0.5) / states.length));
+}
+
+function drawProgress() {
+  const card = $("progress-card"), running = record.status === "running";
+  arriving = !card.hidden && !running && record.status !== "failed" && card.dataset.case === current;
+  if (!running && !arriving) { card.hidden = true; field.stop(); return; }
+  card.hidden = false;
+  card.dataset.case = current;
+  const states = agentStates();
+  const label = { done: "done", active: "working", waiting: "waiting", skipped: "not called" };
+  $("agents").replaceChildren(...states.map(({ name, state }) => {
+    const chip = el("span", undefined, `agent ${state}`);
+    chip.setAttribute("role", "listitem");
+    chip.title = label[state];
+    chip.append(el("i"), name, el("span", `, ${label[state]}`, "sr"));
+    return chip;
+  }));
+  const value = progressValue(states);
+  $("progress-bar").style.width = `${Math.round(value * 100)}%`;
+  const active = states.find(s => s.state === "active"), next = states.find(s => s.state === "waiting");
+  $("field-caption").textContent = !running ? "Done" : active ? `${active.name} is working` : next ? `Waiting for ${next.name}` : "Working";
+  field.start();
+  field.set(value);
+  if (arriving) {
+    setTimeout(() => {
+      if (record && record.status !== "running" && card.dataset.case === current) { card.hidden = true; field.stop(); fitColumns(); }
+    }, 900);
+  }
+}
+
+// A field of dots in the accent color. While the agents work it is noise, and each agent that finishes clears more of
+// it, until it shows the outline of the card that comes next. With reduced motion, it changes only when they finish.
+const field = (() => {
+  const canvas = $("field"), ctx = canvas.getContext("2d"), still = matchMedia("(prefers-reduced-motion: reduce)");
+  let cells = [], w = 0, h = 0, target = 0, shown = 0, frame = 0, color = "#1e5b57";
+
+  function shape(x, y) {     // a card: an edge, a heading, a tag, lines of text, and a button
+    const L = 30, T = 26, R = w - 30, B = h - 44;
+    if (x < L || x > R || y < T || y > B) return 0;
+    const edge = Math.min(x - L, R - x, y - T, B - y) < 8 ? 0.7 : 0;
+    const top = y > T + 16 && y < T + 31;
+    const head = top && x > L + 16 && x < L + 0.42 * (R - L) ? 1 : 0;
+    const tag = top && x > R - 110 && x < R - 16 ? 0.8 : 0;
+    const line = n => y > T + 50 + n * 24 && y < T + 59 + n * 24 && x > L + 16 && x < R - 16 - (n * 53 % 140);
+    const text = [0, 1, 2, 3].some(line) && y < B - 46 ? 0.55 : 0;
+    const button = y > B - 38 && y < B - 14 && x > L + 16 && x < L + 120 ? 0.9 : 0;
+    return Math.max(edge, head, tag, text, button, 0.05);
+  }
+  function layout() {
+    const box = canvas.getBoundingClientRect(), ratio = devicePixelRatio || 1;
+    if (!box.width) return;
+    w = box.width; h = box.height;
+    canvas.width = w * ratio; canvas.height = h * ratio;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    cells = [];
+    for (let y = 4.5; y < h; y += 9) for (let x = 4.5; x < w; x += 9) cells.push({ x, y, s: shape(x, y), n: Math.random() });
+  }
+  function draw(time) {
+    shown += still.matches ? target - shown : (target - shown) * 0.04;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = color;
+    for (const c of cells) {
+      if (!still.matches && Math.random() < 0.08 * (1 - shown) + 0.005) c.n = Math.random();
+      const drift = 0.5 + 0.5 * Math.sin(time / 700 + c.x / 60 + c.y / 90);
+      const v = shown * c.s + (1 - shown) * c.n * (0.35 + 0.4 * drift);
+      if (v < 0.08) continue;
+      const r = 0.6 + v * 2.6;
+      ctx.globalAlpha = Math.min(1, 0.25 + v);
+      ctx.fillRect(c.x - r, c.y - r, r * 2, r * 2);
+    }
+    ctx.globalAlpha = 1;
+    if (!still.matches) frame = requestAnimationFrame(draw);
+  }
+  new ResizeObserver(() => { if (frame || still.matches) layout(); }).observe(canvas);
+  return {
+    start() {
+      if (frame) return;
+      color = getComputedStyle(document.documentElement).getPropertyValue("--accent").trim() || color;
+      layout();
+      if (!still.matches) frame = requestAnimationFrame(draw);
+    },
+    set(value) { target = value; if (still.matches) draw(0); },
+    stop() { cancelAnimationFrame(frame); frame = 0; shown = target = 0; },
+  };
+})();
+
 // ---- past decisions ----
 
 function decisionItem(d) {
@@ -436,7 +548,7 @@ function page(name) {
   for (const n of ["queue", "past"]) {
     if (n === nav) $(`nav-${n}`).setAttribute("aria-current", "page"); else $(`nav-${n}`).removeAttribute("aria-current");
   }
-  if (name !== "case") { stopListening(); loading++; current = record = null; }
+  if (name !== "case") { stopListening(); field.stop(); $("progress-card").hidden = true; loading++; current = record = null; }
   if (name === "past") showPast().catch(e => { $("past").replaceChildren(el("p", e.message, "error")); });
 }
 
